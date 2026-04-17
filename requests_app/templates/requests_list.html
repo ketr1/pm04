@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Список заявок</title>
+    <style>
+        :root {
+            --surface: #ffffff;
+            --surface-muted: #f4f6fb;
+            --border: #d8deeb;
+            --text: #172033;
+            --accent: #0f6d5f;
+            --accent-dark: #0a5449;
+            --danger: #c24444;
+        }
+
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: linear-gradient(180deg, #eef4f8 0%, #f9fbfd 100%);
+            color: var(--text);
+        }
+
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .toolbar,
+        .filters,
+        .table-card,
+        .pagination {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(22, 32, 51, 0.06);
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            margin-top: 6px;
+            color: #556079;
+        }
+
+        .logout-form {
+            margin: 0;
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .button:hover {
+            background: var(--accent-dark);
+        }
+
+        .button-secondary {
+            background: #e8edf5;
+            color: var(--text);
+        }
+
+        .filters {
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .filters-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .errors {
+            margin: 0 0 16px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: #fff2f2;
+            color: var(--danger);
+        }
+
+        .table-card {
+            padding: 16px;
+        }
+
+        .meta {
+            margin: 0 0 16px;
+            color: #556079;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: var(--surface-muted);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+            padding: 16px 20px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .empty-state {
+            padding: 24px;
+            text-align: center;
+            color: #556079;
+        }
+
+        @media (max-width: 768px) {
+            .page {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            th, td {
+                font-size: 14px;
+                padding: 10px;
+            }
+
+            .toolbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 22px;
+            }
+
+            th, td {
+                font-size: 12px;
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <section class="toolbar">
+            <div>
+                <h1>Заявки</h1>
+                <p class="subtitle">Просмотр заявок доступен только после авторизации.</p>
+            </div>
+            <form class="logout-form" method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="button" type="submit">Выйти</button>
+            </form>
+        </section>
+
+        <section class="filters">
+            {% if filter_form.non_field_errors %}
+                <div class="errors">{{ filter_form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="get">
+                <div class="filters-grid">
+                    <div class="field">
+                        <label for="{{ filter_form.query.id_for_label }}">Поиск</label>
+                        {{ filter_form.query }}
+                        {% for error in filter_form.query.errors %}
+                            <div class="errors">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ filter_form.status.id_for_label }}">Статус</label>
+                        {{ filter_form.status }}
+                    </div>
+                    <div class="field">
+                        <label for="{{ filter_form.priority.id_for_label }}">Приоритет</label>
+                        {{ filter_form.priority }}
+                    </div>
+                </div>
+                <div class="filters-actions">
+                    <button class="button" type="submit">Применить</button>
+                    <a class="button button-secondary" href="{% url 'requests_list' %}">Сбросить</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="table-card">
+            <p class="meta">
+                Показано {{ page_obj.object_list|length }} из {{ page_obj.paginator.count }} заявок.
+            </p>
+
+            {% if page_obj.object_list %}
+                <div class="table-wrapper">
+                    <table>
+                        <tr>
+                            <th>ID</th>
+                            <th>Клиент</th>
+                            <th>Заголовок</th>
+                            <th>Описание</th>
+                            <th>Статус</th>
+                            <th>Приоритет</th>
+                            <th>Услуга</th>
+                        </tr>
+
+                        {% for r in page_obj %}
+                        <tr>
+                            <td>{{ r.id }}</td>
+                            <td>{{ r.client.company_name }}</td>
+                            <td>{{ r.title }}</td>
+                            <td>{{ r.description }}</td>
+                            <td>{{ r.status.name }}</td>
+                            <td>{{ r.priority.name }}</td>
+                            <td>{{ r.service.name }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">По заданным параметрам заявки не найдены.</div>
+            {% endif %}
+        </section>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <section class="pagination">
+                <div>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</div>
+                <div class="pagination-links">
+                    {% if page_obj.has_previous %}
+                        <a class="button button-secondary" href="?page=1{% if query_string %}&{{ query_string }}{% endif %}">
+                            Первая
+                        </a>
+                        <a class="button button-secondary" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">
+                            Назад
+                        </a>
+                    {% endif %}
+
+                    {% if page_obj.has_next %}
+                        <a class="button button-secondary" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">
+                            Вперед
+                        </a>
+                        <a class="button button-secondary" href="?page={{ page_obj.paginator.num_pages }}{% if query_string %}&{{ query_string }}{% endif %}">
+                            Последняя
+                        </a>
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+    </div>
+</body>
+</html>
